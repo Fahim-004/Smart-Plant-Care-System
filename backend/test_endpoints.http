@@ -1,0 +1,203 @@
+# Base URL and variables
+@BASE_URL = http://127.0.0.1:5000
+@JWT_TOKEN = replace_with_access_token
+@REFRESH_TOKEN = replace_with_refresh_token
+@DEVICE_TOKEN = replace_with_device_token
+@CLAIM_TOKEN = replace_with_claim_token
+@ESP_ID = esp32-demo-001
+@ADMIN_SECRET = replace_with_admin_secret
+
+###
+# Auth – Register
+POST {{BASE_URL}}/api/auth/register
+Content-Type: application/json
+
+{
+  "username": "alice",
+  "email": "alice@example.com",
+  "password": "StrongPassw0rd!"
+}
+
+###
+# Auth – Login
+POST {{BASE_URL}}/api/auth/login
+Content-Type: application/json
+
+{
+  "username": "alice",
+  "password": "StrongPassw0rd!"
+}
+
+###
+# Auth – Refresh Access Token
+GET {{BASE_URL}}/api/auth/refresh
+Authorization: Bearer {{REFRESH_TOKEN}}
+
+###
+# Gardens – Create
+POST {{BASE_URL}}/api/plants/gardens
+Authorization: Bearer {{JWT_TOKEN}}
+Content-Type: application/json
+
+{
+  "name": "Apartment Garden"
+}
+
+###
+# Plants – Add
+POST {{BASE_URL}}/api/plants/add
+Authorization: Bearer {{JWT_TOKEN}}
+Content-Type: application/json
+
+{
+  "name": "Fern",
+  "species": "Boston Fern",
+  "garden_id": 1,
+  "thresholds": {
+    "soil_moisture": { "min": 35 },
+    "light_level": { "min": 150 }
+  }
+}
+
+###
+# Devices – Generate Claim Token (JWT required)
+POST {{BASE_URL}}/api/devices/generate_claim_token
+Authorization: Bearer {{JWT_TOKEN}}
+Content-Type: application/json
+
+# Returns: { "claim_token": "...", "expires_at": "..." }
+# NOTE: Copy the claim_token and use it in device registration
+
+###
+# Devices – Register with Claim Token (from ESP32)
+POST {{BASE_URL}}/api/devices/register
+Content-Type: application/json
+
+{
+  "esp_id": "{{ESP_ID}}",
+  "claim_token": "{{CLAIM_TOKEN}}"
+}
+
+# NOTE: store the returned device_token securely; it is only shown once.
+# If DEV_ALLOW_OPEN_REGISTER=true, claim_token can be omitted (dev mode only)
+
+###
+# Devices – Get My Devices
+GET {{BASE_URL}}/api/devices/my
+Authorization: Bearer {{JWT_TOKEN}}
+
+###
+# Devices – Get Unassigned
+GET {{BASE_URL}}/api/devices/unassigned
+Authorization: Bearer {{JWT_TOKEN}}
+
+###
+# Devices – Assign to Plant
+POST {{BASE_URL}}/api/devices/assign
+Authorization: Bearer {{JWT_TOKEN}}
+Content-Type: application/json
+
+{
+  "esp_id": "{{ESP_ID}}",
+  "plant_id": 1
+}
+
+###
+# Devices – Deallocate from Plant
+POST {{BASE_URL}}/api/devices/deallocate
+Authorization: Bearer {{JWT_TOKEN}}
+Content-Type: application/json
+
+{
+  "esp_id": "{{ESP_ID}}"
+}
+
+###
+# Devices – Unlink Device (revoke ownership)
+DELETE {{BASE_URL}}/api/devices/{{ESP_ID}}
+Authorization: Bearer {{JWT_TOKEN}}
+Content-Type: application/json
+
+{
+  "confirm": true
+}
+
+###
+# Devices – Poll for Action (device endpoint)
+GET {{BASE_URL}}/api/devices/{{ESP_ID}}/action
+x-device-token: {{DEVICE_TOKEN}}
+
+# Returns: { "command": "WATER_ON" | "WATER_OFF" | "NONE" }
+
+###
+# Telemetry – Post Update (from ESP32)
+POST {{BASE_URL}}/api/data/update
+Content-Type: application/json
+x-device-token: {{DEVICE_TOKEN}}
+
+{
+  "esp_id": "{{ESP_ID}}",
+  "soil_moisture": 28,
+  "temperature": 24.5,
+  "humidity": 55.2,
+  "light_level": 180
+}
+
+# Response includes: { "message": "...", "commands": [...] }
+
+###
+# Telemetry – Fetch History
+GET {{BASE_URL}}/api/data/{{ESP_ID}}?limit=25
+Authorization: Bearer {{JWT_TOKEN}}
+
+###
+# Telemetry – Fetch Latest
+GET {{BASE_URL}}/api/data/{{ESP_ID}}/latest
+Authorization: Bearer {{JWT_TOKEN}}
+
+###
+# Alerts – List Active
+GET {{BASE_URL}}/api/alerts
+Authorization: Bearer {{JWT_TOKEN}}
+
+###
+# Alerts – Mark Read
+POST {{BASE_URL}}/api/alerts/mark
+Authorization: Bearer {{JWT_TOKEN}}
+Content-Type: application/json
+
+{
+  "alert_ids": [1],
+  "read": true
+}
+
+###
+# Weather – Fetch City
+GET {{BASE_URL}}/api/weather/San Francisco
+Authorization: Bearer {{JWT_TOKEN}}
+
+###
+# Admin – List Devices
+GET {{BASE_URL}}/api/admin/devices
+x-admin-secret: {{ADMIN_SECRET}}
+
+###
+# Admin – List Users
+GET {{BASE_URL}}/api/admin/users
+x-admin-secret: {{ADMIN_SECRET}}
+
+###
+# ML Prediction – Test the model's plant care requirement predictions
+# This request calls /api/data/predict endpoint (JWT required) with example inputs.
+# It returns predicted Watering Needs, Soil Type, Soil Moisture Requirement, and Humidity Requirement.
+POST {{BASE_URL}}/api/data/predict
+Authorization: Bearer {{JWT_TOKEN}}
+Content-Type: application/json
+
+{
+  "plant_name": "Aloe Vera",
+  "temperature": 25,
+  "soil_moisture": 45,
+  "humidity": 60
+}
+

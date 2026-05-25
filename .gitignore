@@ -1,0 +1,31 @@
+# ---------- Python / Flask ----------
+__pycache__/
+*.py[cod]
+*.sqlite3
+*.log
+.env
+venv/
+.venv/
+env/
+
+# ---------- Node / React ----------
+node_modules/
+dist/
+build/
+npm-debug.log*
+
+# ---------- IDE ----------
+.vscode/
+.idea/
+
+# ---------- OS ----------
+.DS_Store
+Thumbs.db
+
+# ---------- Secrets ----------
+.env.local
+.env.production
+
+# ---------- Misc ----------
+*.bak
+*.tmp
